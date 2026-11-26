@@ -21,6 +21,25 @@ class ScheduleEditorTest extends TestCase
         return ['month' => '2024-02', 'revision' => $revision, 'operation_id' => (string) Str::ulid(), 'model' => 'custom', 'days_off' => [2, 6], 'employees' => $employees];
     }
 
+    public function test_future_months_and_year_transition_preserve_saved_recurring_pattern(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $employee = $user->company->employees()->create(['name' => 'Pessoa fictícia', 'is_active' => true]);
+        $days = array_fill(0, 31, 'off');
+        $payload = [...$this->payload([['id' => $employee->public_id, 'name' => $employee->name, 'days' => $days, 'recurring_days_off' => [2, 6]]]), 'month' => '2026-12'];
+        $this->actingAs($user)->post('/minhas-escalas', $payload)->assertRedirect();
+        $this->get('/minhas-escalas?month=2027-01')->assertInertia(fn (Assert $page) => $page->has('days', 31)->where('reused.from', '2026-12')->where('reused.employees.0.recurring_days_off', [2, 6])->where('reused.employees.0.days.0', 'work'));
+        $future = [...$payload, 'month' => '2027-01', 'operation_id' => (string) Str::ulid()];
+        $this->post('/minhas-escalas', $future)->assertRedirect();
+        $this->get('/minhas-escalas?month=2027-01')->assertInertia(fn (Assert $page) => $page->where('snapshot.employees.0.id', $employee->public_id)->where('revision', 1));
+        foreach (['2027-02' => 28, '2028-02' => 29, '2027-04' => 30, '2027-05' => 31] as $month => $count) {
+            $this->get('/minhas-escalas?month='.$month)->assertInertia(fn (Assert $page) => $page->has('days', $count));
+        }
+        $this->get('/minhas-escalas?month=2026-12')->assertInertia(fn (Assert $page) => $page->where('snapshot.employees.0.days.0', 'off')->where('revision', 1));
+        $this->actingAs($other)->get('/minhas-escalas?month=2027-01')->assertInertia(fn (Assert $page) => $page->where('reused', null)->where('snapshot', null));
+    }
+
     public function test_recurring_days_are_preserved_and_calendar_uses_saved_snapshot(): void
     {
         $user = User::factory()->create();

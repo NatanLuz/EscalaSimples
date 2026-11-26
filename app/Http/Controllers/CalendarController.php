@@ -7,6 +7,7 @@ use App\Models\Holiday;
 use App\Models\ScheduleOverride;
 use App\Models\WorkPattern;
 use App\Services\MonthlyScheduleReader;
+use App\Services\NationalCalendar;
 use App\Services\ScheduleCalculator;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Inertia\Inertia;
 
 class CalendarController extends Controller
 {
-    public function __invoke(Request $request, ScheduleCalculator $calculator, MonthlyScheduleReader $reader)
+    public function __invoke(Request $request, ScheduleCalculator $calculator, MonthlyScheduleReader $reader, NationalCalendar $calendar)
     {
         Gate::authorize('viewAny', Employee::class);
         $filters = $request->validate([
@@ -79,11 +80,7 @@ class CalendarController extends Controller
         $holidays = Holiday::where('company_id', $company->id)->where('is_active', true)->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get()
             ->filter(fn ($holiday) => ! in_array($holiday->scope, ['state', 'municipal'], true) || ($company->state && mb_strtoupper($company->state) === $holiday->state && ($holiday->scope !== 'municipal' || ($company->city && mb_strtolower(trim($company->city)) === mb_strtolower(trim($holiday->city))))))
             ->map(fn ($holiday) => ['date' => $holiday->date, 'name' => $holiday->name, 'type' => $holiday->type, 'scope' => $holiday->scope, 'source' => $holiday->source])->values()->all();
-        foreach (config('national_holidays.dates') as $date => $name) {
-            if ($date >= $start->toDateString() && $date <= $end->toDateString()) {
-                $holidays[] = ['date' => $date, 'name' => $name, 'type' => 'holiday', 'scope' => 'national', 'source' => config('national_holidays.source')];
-            }
-        }
+        $holidays = $calendar->merge($holidays, $calendar->forMonth($start));
         $indicators = [];
         foreach ($days as $index => $day) {
             $totals = ['work' => 0, 'off' => 0, 'unscheduled' => 0, 'exceptions' => 0, 'continuing' => 0, 'coverage' => []];

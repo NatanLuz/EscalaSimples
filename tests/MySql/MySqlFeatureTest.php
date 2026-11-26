@@ -78,7 +78,9 @@ class MySqlFeatureTest extends TestCase
         $this->assertSame(['work', 'off'], array_column($result, 'status'));
         $this->assertTrue($result['2024-02-28']['ends_next_day']);
         $this->post('/feriados', ['name' => 'Feriado fictício', 'date' => '2024-02-29', 'type' => 'holiday', 'scope' => 'company', 'is_active' => true])->assertRedirect('/feriados');
-        $this->get('/minhas-escalas?month=2024-02')->assertInertia(fn (Assert $page) => $page->has('holidays', 1)->where('holidays.0.name', 'Feriado fictício'));
+        $this->get('/minhas-escalas?month=2024-02')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('ScheduleEditor/Index')
+            ->where('holidays', fn ($holidays) => collect($holidays)->contains('name', 'Feriado fictício')));
     }
 
     public function test_csv_confirmation_and_replay_are_atomic(): void

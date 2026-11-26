@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Services\NationalCalendar;
 use App\Services\ScheduleCalculator;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Inertia\Inertia;
 
 class ScheduleEditorController extends Controller
 {
-    public function index(Request $request, ScheduleCalculator $calculator)
+    public function index(Request $request, ScheduleCalculator $calculator, NationalCalendar $calendar)
     {
         Gate::authorize('viewAny', Employee::class);
         $data = $request->validate(['month' => ['nullable', 'date_format:Y-m', 'after_or_equal:1900-01', 'before_or_equal:2100-12']]);
@@ -44,11 +45,7 @@ class ScheduleEditorController extends Controller
         $holidays = Holiday::where('company_id', $company->id)->where('is_active', true)->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get()
             ->filter(fn ($holiday) => ! in_array($holiday->scope, ['state', 'municipal'], true) || ($company->state && mb_strtoupper($company->state) === $holiday->state && ($holiday->scope !== 'municipal' || ($company->city && mb_strtolower(trim($company->city)) === mb_strtolower(trim($holiday->city))))))
             ->map(fn ($holiday) => ['date' => $holiday->date, 'name' => $holiday->name])->values()->all();
-        foreach (config('national_holidays.dates') as $date => $name) {
-            if ($date >= $start->toDateString() && $date <= $end->toDateString()) {
-                $holidays[] = ['date' => $date, 'name' => $name];
-            }
-        }
+        $holidays = $calendar->merge($holidays, $calendar->forMonth($start));
         $days = [];
         for ($day = $start; $day <= $end; $day = $day->addDay()) {
             $days[] = ['date' => $day->toDateString(), 'day' => $day->day, 'weekday' => $day->dayOfWeekIso - 1];

@@ -12,7 +12,7 @@ O Laravel 12 recebe correções de segurança até 24/02/2027. Planeje atualizar
 
 ## Instalação no Windows
 
-No PowerShell, na pasta do projeto:
+No PowerShell, dentro na pasta do projeto:
 
 ```powershell
 composer install

@@ -98,7 +98,7 @@ O encerramento exige motivo e registra usuário, empresa, datas anteriores e nov
 
 Os testes manuais de MariaDB exigem a conexão local `mysql` e o banco exclusivo `escalasimples_test`, com as migrations aplicadas. No PowerShell, use `$env:DB_DATABASE='escalasimples_test'` e execute `php tests/Integration/MariaDbConstraints.php` e `php tests/Integration/MariaDbConcurrency.php`. O primeiro reverte seus dados; o segundo mantém empresas e registros fictícios identificados no banco de testes para permitir conexões concorrentes e inspeção posterior. Nunca execute esses testes no banco de desenvolvimento.
 
-## Calendário e feriados
+## Calendário e Feriados
 
 A tela inicial de escalas permite montar uma escala mensal e salvar todas as alterações em uma transação. Colaboradores digitados são cadastrados somente ao salvar; remover alguém da escala não exclui o cadastro. A escala salva mantém revisões e rejeita uma gravação com versão desatualizada. Ao adicionar colaboradores existentes, a tela usa as jornadas e exceções anteriores como ponto de partida; os dias sem escala usam as folgas padrão selecionadas.
 

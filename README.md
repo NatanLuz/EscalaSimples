@@ -1,6 +1,6 @@
 # EscalaSimples o seu organizador para escalas de trabalho
 
-Aplicação web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
+Aplicação Web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
 
 ## Tecnologias e requisitos
 

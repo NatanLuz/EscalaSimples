@@ -1,8 +1,8 @@
-# EscalaSimples o seu organizador para escalas de trabalho
+# EscalaSimples o seu organizador para escalas de trabalho 
 
 Aplicação Web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
 
-## Tecnologias e requisitos
+## Tecnologias e Requisitos
 
 - PHP 8.2 ou superior, com extensões exigidas pelo Laravel e PDO MySQL.
 - Composer 2, Node.js 24 e npm; Laravel 12, React 19, Inertia 2, esbuild e Tailwind CSS 4.

@@ -32,7 +32,7 @@ Em terminais separados, execute `php artisan serve` e `npm run dev`, e abra `htt
 
 O esbuild agrupa JSX e JavaScript; o Tailwind CLI gera o CSS. O Blade carrega os arquivos produzidos e um hash de ambos é usado para versionar os assets do Inertia e invalidar o cache. A resolução de páginas é explícita, adequada à base atual. Não há hot module replacement nem integração automática com o manifesto Vite; expansão para divisão de bundles e atualização em tempo real exigirá configuração adicional.
 
-## MySQL local isolado com Docker
+## MySQL + Docker
 
 A configuração `compose.yaml` prepara uma instância exclusiva MySQL 8.4, publicada somente em `127.0.0.1:3309`, com o volume persistente `escalasimples-local-mysql-data`. O script de inicialização cria os bancos `escalasimples` e `escalasimples_test` e os usuários `escala_dev` e `escala_test`, com permissões apenas em seus respectivos bancos. A inicialização automática ocorre somente quando o volume está vazio; alterar credenciais depois não modifica usuários já criados.
 

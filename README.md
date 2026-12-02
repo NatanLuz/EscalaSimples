@@ -78,6 +78,10 @@ As migrations de empresas recusam a execução se houver usuários existentes; n
 
 O projeto é um monólito Laravel com React integrado por Inertia, sem API separada e sem Vite. O painel tem testes de isolamento entre duas empresas; os futuros recursos devem ter suas próprias consultas autorizadas e testes de acesso cruzado. A aplicação permanece em desenvolvimento com dados fictícios.
 
+A interface autenticada compartilha navegação, temas e componentes descritos em [docs/design-system.md](docs/design-system.md). O tema é salvo no navegador. Cadastro e edição de colaboradores, setores e padrões de jornada utilizam painéis contextuais; as rotas diretas continuam disponíveis.
+
+O comando diagnóstico `php artisan db:show --counts` requer a extensão PHP `intl`. Para conferir o PHP e a configuração em uso, execute `php -v`, `php --ini` e `php -m`. Se a extensão estiver instalada e desabilitada, sua ativação depende da instalação local do PHP e da autorização do responsável pela configuração compartilhada; no XAMPP, consulte a diretiva `extension=intl` do `php.ini` carregado e reinicie os processos PHP após a alteração. A extensão não é necessária para os fluxos atuais verificados da aplicação.
+
 Setores e colaboradores são associados à empresa autenticada. Nomes de setores são normalizados removendo espaços excedentes e comparando letras sem diferenciar maiúsculas de minúsculas; acentos permanecem significativos. Um setor inativo permanece nos colaboradores já vinculados, mas não pode receber novos vínculos. Colaboradores podem ficar sem setor e nomes repetidos são permitidos. A chave estrangeira composta impede vínculos entre empresas; não há exclusão de setores ou colaboradores na interface.
 
 ## Importação e alterações em lote

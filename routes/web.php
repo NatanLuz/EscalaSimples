@@ -30,6 +30,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/empresa', fn () => Inertia::render('Company'))->name('company.index');
+    Route::get('/configuracoes', fn () => Inertia::render('Settings'))->name('settings.index');
     Route::get('/minhas-escalas', [ScheduleEditorController::class, 'index'])->name('schedule.editor');
     Route::post('/minhas-escalas', [ScheduleEditorController::class, 'store'])->name('schedule.save');
     Route::get('/escalas', CalendarController::class)->name('calendar.index');

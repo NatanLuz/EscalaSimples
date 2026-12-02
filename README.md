@@ -26,7 +26,7 @@ Configure `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` no 
 
 Se `node` ou `npm` não funcionar por conflito no PATH, verifique com `Get-Command node,npm -All` e coloque a pasta da instalação do Node antes dos atalhos conflitantes. Na sessão atual pode-se usar `$env:PATH = 'C:\Program Files\nodejs;' + $env:PATH`.
 
-## Desenvolvimento e produção
+## Desenvolvimento e Produção
 
 Em terminais separados, execute `php artisan serve` e `npm run dev`, e abra `http://127.0.0.1:8000`. O segundo comando observa alterações no JavaScript e no CSS; atualize a página no navegador após a recompilação. `npm run build` gera os arquivos minificados em `public/build`. Gere o build antes de iniciar a aplicação ou executar os testes de integração.
 

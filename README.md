@@ -1,6 +1,6 @@
-# EscalaSimples
+# EscalaSimples o seu organizador para escalas de trabalho
 
-Aplicação web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
+Aplicação Web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
 
 ## Tecnologias e requisitos
 
@@ -12,7 +12,7 @@ O Laravel 12 recebe correções de segurança até 24/02/2027. Planeje atualizar
 
 ## Instalação no Windows
 
-No PowerShell, na pasta do projeto:
+No PowerShell, dentro na pasta do projeto:
 
 ```powershell
 composer install
@@ -102,7 +102,7 @@ O encerramento exige motivo e registra usuário, empresa, datas anteriores e nov
 
 Os testes manuais de MariaDB exigem a conexão local `mysql` e o banco exclusivo `escalasimples_test`, com as migrations aplicadas. No PowerShell, use `$env:DB_DATABASE='escalasimples_test'` e execute `php tests/Integration/MariaDbConstraints.php` e `php tests/Integration/MariaDbConcurrency.php`. O primeiro reverte seus dados; o segundo mantém empresas e registros fictícios identificados no banco de testes para permitir conexões concorrentes e inspeção posterior. Nunca execute esses testes no banco de desenvolvimento.
 
-## Calendário e feriados
+## Calendário e Feriados
 
 A tela inicial de escalas permite montar uma escala mensal e salvar todas as alterações em uma transação. Colaboradores digitados são cadastrados somente ao salvar; remover alguém da escala não exclui o cadastro. A escala salva mantém revisões e rejeita uma gravação com versão desatualizada. Ao adicionar colaboradores existentes, a tela usa as jornadas e exceções anteriores como ponto de partida; os dias sem escala usam as folgas padrão selecionadas.
 

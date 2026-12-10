@@ -37,7 +37,12 @@ jobs:
           } > .env.docker
           chmod 600 .env.docker
       - name: Start isolated MySQL 8.4
-        run: docker compose --env-file .env.docker up -d --wait --wait-timeout 180
+        run: |
+          docker compose --env-file .env.docker up -d --wait --wait-timeout 180 || {
+            docker compose --env-file .env.docker ps -a
+            docker compose --env-file .env.docker logs --no-color --tail=120 mysql
+            exit 1
+          }
       - name: Execute MySQL integration tests
         run: bash scripts/mysql-ci.sh
       - name: Stop isolated database

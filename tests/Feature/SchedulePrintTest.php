@@ -82,4 +82,64 @@ class SchedulePrintTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
     }
+    public function test_full_print_includes_all_105_employees_in_a_single_document(): void
+    {
+        $user = User::factory()->create();
+        $rows = [];
+        for ($i = 0; $i < 105; $i++) {
+            $employee = $user->company->employees()->create(['name' => sprintf('Pessoa %03d', $i), 'is_active' => true]);
+            $rows[] = ['id' => $employee->public_id, 'name' => $employee->name, 'days' => array_fill(0, 31, 'work')];
+        }
+
+        $this->save($user, '2026-12', $rows);
+        $this->get('/escalas/imprimir?month=2026-12')->assertOk()
+            ->assertSee('Pessoa 000')
+            ->assertSee('Pessoa 104')
+            ->assertSee('Folha 5 de 5')
+            ->assertDontSee('Próximo lote');
+    }
+
+    public function test_full_print_of_700_employees_has_bounded_server_cost(): void
+    {
+        $user = User::factory()->create();
+        $rows = [];
+        for ($i = 0; $i < 700; $i++) {
+            $employee = $user->company->employees()->create([
+                'name' => sprintf('Pessoa Teste %03d', $i),
+                'is_active' => true,
+            ]);
+            $rows[] = [
+                'id' => $employee->public_id,
+                'name' => $employee->name,
+                'days' => array_fill(0, 31, $i % 2 === 0 ? 'work' : 'off'),
+            ];
+        }
+
+        $this->save($user, '2027-01', $rows);
+        $started = microtime(true);
+        $memoryBefore = memory_get_usage(true);
+        $response = $this->get('/escalas/imprimir?month=2027-01');
+        $elapsed = microtime(true) - $started;
+        $additionalMemory = memory_get_peak_usage(true) - $memoryBefore;
+        $response->assertOk()->assertSee('Pessoa Teste 000')
+            ->assertSee('Pessoa Teste 699')->assertSee('Folha 30 de 30');
+
+        fwrite(STDERR, sprintf(
+            "PDF PRINT 700: %.3f s; additional peak %.2f MiB; HTML %d bytes\n",
+            $elapsed,
+            $additionalMemory / 1048576,
+            strlen($response->getContent())
+        ));
+
+        $this->assertLessThan(15, $elapsed);
+        $this->assertLessThan(134217728, $additionalMemory);
+
+        if (getenv('SCHEDULE_PRINT_FIXTURE') === '1') {
+            file_put_contents(
+                storage_path('framework/testing/schedule-print-700.html'),
+                $response->getContent()
+            );
+        }
+    }
+
 }

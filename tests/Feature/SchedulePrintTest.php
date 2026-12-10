@@ -99,7 +99,6 @@ class SchedulePrintTest extends TestCase
             ->assertDontSee('Próximo lote');
     }
 
-
     public function test_print_performance_for_50_and_100_employees(): void
     {
         foreach ([50, 100] as $count) {

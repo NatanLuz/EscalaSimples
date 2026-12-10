@@ -182,4 +182,37 @@ class ScheduleEditorTest extends TestCase
             $this->assertDatabaseCount('monthly_schedule_operations', 0);
         }
     }
+
+    public function test_six_by_one_requires_exactly_one_weekly_day_off(): void
+    {
+        $user = User::factory()->create();
+        $row = ['id' => null, 'name' => 'Pessoa fictícia', 'days' => array_fill(0, 29, 'work')];
+
+        foreach ([[], [0, 6]] as $invalid) {
+            $this->actingAs($user)->post('/minhas-escalas', [
+                ...$this->payload([$row]),
+                'model' => '6x1',
+                'days_off' => $invalid,
+            ])->assertSessionHasErrors('days_off');
+        }
+        $this->assertDatabaseCount('monthly_schedules', 0);
+        $this->assertDatabaseCount('employees', 0);
+        $this->post('/minhas-escalas', [
+            ...$this->payload([$row]),
+            'model' => '6x1',
+            'days_off' => [6],
+        ])->assertRedirect();
+        $this->assertDatabaseCount('monthly_schedules', 1);
+    }
+
+    public function test_monthly_day_arrays_over_31_are_rejected(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->post('/minhas-escalas', $this->payload([[
+            'id' => null,
+            'name' => 'Pessoa fictícia',
+            'days' => array_fill(0, 100, 'work'),
+        ]]))->assertSessionHasErrors('employees.0.days');
+        $this->assertDatabaseCount('monthly_schedules', 0);
+    }
 }

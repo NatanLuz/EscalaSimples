@@ -150,12 +150,17 @@ class CalendarTest extends TestCase
             ->where('rows.0.cells.0.ends_at', '07:00')
             ->where('rows.0.cells.1.continuing', true));
 
-        $pattern->versions()->firstOrFail()->update(['starts_at' => '08:00:00', 'ends_at' => '16:00:00']);
+        // Simulate a later reassignment without mutating immutable pattern versions.
+        EmployeeWorkPattern::where('employee_id', $employee->id)->update(['ends_on' => '2026-04-15']);
+        $newPattern = $this->pattern($user, 'Diurno', [true], '08:00', '16:00');
+        $this->assign($user, $employee, $newPattern, '2026-04-16');
 
         $this->get('/escalas?month=2026-04')->assertInertia(fn (Assert $page) => $page
             ->where('rows.0.cells.0.starts_at', '19:00')
             ->where('rows.0.cells.0.ends_at', '07:00')
             ->where('rows.0.cells.0.ends_next_day', true)
-            ->where('rows.0.cells.1.continuing', true));
+            ->where('rows.0.cells.1.continuing', true)
+            ->where('rows.0.cells.15.starts_at', '19:00')
+            ->where('rows.0.cells.15.ends_at', '07:00'));
     }
 }

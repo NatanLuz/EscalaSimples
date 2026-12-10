@@ -38,6 +38,8 @@ jobs:
         run: php artisan test
       - name: Smoke-test complete PDF in Chromium
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils
           command -v google-chrome
           command -v pdfinfo
           command -v pdftotext

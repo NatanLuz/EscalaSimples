@@ -141,5 +141,4 @@ class SchedulePrintTest extends TestCase
             );
         }
     }
-
 }

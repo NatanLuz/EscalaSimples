@@ -215,7 +215,8 @@ class ScheduleEditorTest extends TestCase
         ]]))->assertSessionHasErrors('employees.0.days');
         $this->assertDatabaseCount('monthly_schedules', 0);
     }
-public function test_saved_month_excludes_new_employee_until_month_is_replanned(): void
+
+    public function test_saved_month_excludes_new_employee_until_month_is_replanned(): void
     {
         $user = User::factory()->create();
         $existing = $user->company->employees()->create(['name' => 'Ana', 'is_active' => true]);

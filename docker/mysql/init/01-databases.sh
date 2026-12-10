@@ -1,5 +1,7 @@
 #!/bin/sh
-set -eu
+set -e
+# This file is sourced by the official MySQL entrypoint. Do not enable nounset
+# here: it would persist in the parent entrypoint and break optional variables.
 
 for password in "$ESCALA_DEV_PASSWORD" "$ESCALA_TEST_PASSWORD"; do
     case "$password" in

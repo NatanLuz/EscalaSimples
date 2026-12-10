@@ -31,7 +31,14 @@ class MonthlyScheduleReader
                 $row = $snapshots[$month]->get($person->public_id);
                 $status = $row['days'][(int) substr($date, 8, 2) - 1] ?? 'unscheduled';
                 $calculated[$person->id][$date]['status'] = $status;
-                if ($status !== 'work') {
+                $dayIndex = (int) substr($date, 8, 2) - 1;
+                // Older snapshots lack shifts: preserve their previous read behavior.
+                if (is_array($row) && array_key_exists('shifts', $row)) {
+                    $shift = $status === 'work' ? ($row['shifts'][$dayIndex] ?? null) : null;
+                    $calculated[$person->id][$date]['starts_at'] = $shift['starts_at'] ?? null;
+                    $calculated[$person->id][$date]['ends_at'] = $shift['ends_at'] ?? null;
+                    $calculated[$person->id][$date]['ends_next_day'] = $shift['ends_next_day'] ?? false;
+                } elseif ($status !== 'work') {
                     $calculated[$person->id][$date]['starts_at'] = null;
                     $calculated[$person->id][$date]['ends_at'] = null;
                     $calculated[$person->id][$date]['ends_next_day'] = false;

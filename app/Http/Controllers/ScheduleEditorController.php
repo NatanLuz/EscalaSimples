@@ -133,6 +133,26 @@ class ScheduleEditorController extends Controller
                 $rows[] = ['id' => $employee->public_id, 'name' => $employee->name, 'days' => array_values($row['days']), 'edited' => array_values($row['edited'] ?? array_fill(0, $dayCount, true)), 'recurring_days_off' => isset($row['recurring_days_off']) ? array_map('intval', $row['recurring_days_off']) : null];
                 $employeeIds[] = $employee->id;
             }
+            // Freeze the effective shift times alongside the monthly work/off decisions.
+            $monthStart = CarbonImmutable::createFromFormat('!Y-m', $data['month']);
+            $calculatedShifts = $employeeIds
+                ? app(ScheduleCalculator::class)->calculate($companyId, $employeeIds, $monthStart->toDateString(), $monthStart->endOfMonth()->toDateString())
+                : [];
+            foreach ($rows as $index => &$row) {
+                $cells = array_values($calculatedShifts[$employeeIds[$index]] ?? []);
+                $row['shifts'] = array_map(static function ($status, $cell) {
+                    if ($status !== 'work' || ($cell['status'] ?? null) !== 'work') {
+                        return null;
+                    }
+
+                    return [
+                        'starts_at' => $cell['starts_at'],
+                        'ends_at' => $cell['ends_at'],
+                        'ends_next_day' => $cell['ends_next_day'],
+                    ];
+                }, $row['days'], $cells);
+            }
+            unset($row);
             $revision = (int) ($schedule->revision ?? 0) + 1;
             $scheduleId = $schedule->id ?? DB::table('monthly_schedules')->insertGetId(['company_id' => $companyId, 'month' => $data['month'], 'revision' => 0, 'created_at' => now(), 'updated_at' => now()]);
             $revisionId = DB::table('monthly_schedule_revisions')->insertGetId(['monthly_schedule_id' => $scheduleId, 'revision' => $revision, 'snapshot' => json_encode(['model' => $data['model'], 'days_off' => array_values($data['days_off']), 'employees' => $rows], JSON_THROW_ON_ERROR), 'user_id' => $request->user()->id, 'created_at' => now()]);

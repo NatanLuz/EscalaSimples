@@ -7,6 +7,7 @@ use App\Models\Holiday;
 use App\Models\User;
 use App\Models\WorkPattern;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -127,5 +128,39 @@ class CalendarTest extends TestCase
         $pattern = $this->pattern($user, 'Até meia-noite', [true, false], '19:00', '00:00');
         $this->assign($user, $employee, $pattern, '2026-03-31');
         $this->actingAs($user)->get('/escalas?month=2026-04')->assertInertia(fn (Assert $page) => $page->where('rows.0.cells.0.status', 'off')->where('rows.0.cells.0.continuing', false)->where('indicators.2026-04-01.continuing', 0));
+    }
+
+    public function test_saved_month_retains_shift_times_after_underlying_pattern_changes(): void
+    {
+        $user = User::factory()->create();
+        $employee = $user->company->employees()->create(['name' => 'Turno fictício', 'is_active' => true]);
+        $pattern = $this->pattern($user, 'Noturno', [true], '19:00', '07:00');
+        $this->assign($user, $employee, $pattern, '2026-04-01');
+        $this->actingAs($user)->post('/minhas-escalas', [
+            'month' => '2026-04',
+            'revision' => 0,
+            'operation_id' => (string) Str::ulid(),
+            'model' => 'custom',
+            'days_off' => [],
+            'employees' => [['id' => $employee->public_id, 'name' => $employee->name, 'days' => array_fill(0, 30, 'work')]],
+        ])->assertRedirect();
+
+        $this->get('/escalas?month=2026-04')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.cells.0.starts_at', '19:00')
+            ->where('rows.0.cells.0.ends_at', '07:00')
+            ->where('rows.0.cells.1.continuing', true));
+
+        // Simulate a later reassignment without mutating immutable pattern versions.
+        EmployeeWorkPattern::where('employee_id', $employee->id)->update(['ends_on' => '2026-04-15']);
+        $newPattern = $this->pattern($user, 'Diurno', [true], '08:00', '16:00');
+        $this->assign($user, $employee, $newPattern, '2026-04-16');
+
+        $this->get('/escalas?month=2026-04')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.cells.0.starts_at', '19:00')
+            ->where('rows.0.cells.0.ends_at', '07:00')
+            ->where('rows.0.cells.0.ends_next_day', true)
+            ->where('rows.0.cells.1.continuing', true)
+            ->where('rows.0.cells.15.starts_at', '19:00')
+            ->where('rows.0.cells.15.ends_at', '07:00'));
     }
 }

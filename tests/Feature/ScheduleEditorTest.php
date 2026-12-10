@@ -215,4 +215,40 @@ class ScheduleEditorTest extends TestCase
         ]]))->assertSessionHasErrors('employees.0.days');
         $this->assertDatabaseCount('monthly_schedules', 0);
     }
+public function test_saved_month_excludes_new_employee_until_month_is_replanned(): void
+    {
+        $user = User::factory()->create();
+        $existing = $user->company->employees()->create(['name' => 'Ana', 'is_active' => true]);
+        $this->actingAs($user)->post('/minhas-escalas', [
+            ...$this->payload([[
+                'id' => $existing->public_id,
+                'name' => 'Ana',
+                'days' => array_fill(0, 30, 'off'),
+            ]]),
+            'month' => '2026-04',
+        ])->assertRedirect();
+
+        $newcomer = $user->company->employees()->create(['name' => 'Bruno', 'is_active' => true]);
+        $pattern = new WorkPattern(['name' => 'Diário', 'is_active' => true]);
+        $pattern->company_id = $user->company_id;
+        $pattern->save();
+        $version = $pattern->versions()->create([
+            'company_id' => $user->company_id,
+            'kind' => 'weekly',
+            'sequence' => array_fill(0, 7, true),
+        ]);
+        EmployeeWorkPattern::create([
+            'company_id' => $user->company_id,
+            'employee_id' => $newcomer->id,
+            'work_pattern_version_id' => $version->id,
+            'reference_date' => '2026-04-01',
+            'starts_on' => '2026-04-01',
+        ]);
+
+        $this->get('/escalas?month=2026-04')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.cells.0.status', 'off')
+            ->where('rows.1.cells.0.status', 'unscheduled'));
+        $this->get('/escalas?month=2026-05')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.1.cells.0.status', 'work'));
+    }
 }

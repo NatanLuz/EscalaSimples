@@ -158,5 +158,4 @@ class CalendarTest extends TestCase
             ->where('rows.0.cells.0.ends_next_day', true)
             ->where('rows.0.cells.1.continuing', true));
     }
-
 }

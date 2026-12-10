@@ -35,8 +35,14 @@ class SchedulePrintController extends Controller
         $perPage = 100;
         $total = count($employees);
         $pages = max(1, (int) ceil($total / $perPage));
-        $page = (int) ($data['page'] ?? 1);
-        abort_if($page > $pages, 404);
+        $page = isset($data['page']) ? (int) $data['page'] : null;
+        abort_if($page !== null && $page > $pages, 404);
+        $selected = $page === null ? $employees : array_slice($employees, ($page - 1) * $perPage, $perPage);
+        // Print small, independent tables to keep the heading visible on every PDF page.
+        $printPages = array_chunk($selected, 24);
+        if ($printPages === []) {
+            $printPages = [[]];
+        }
 
         $days = [];
         for ($date = $month; $date <= $month->endOfMonth(); $date = $date->addDay()) {
@@ -49,7 +55,7 @@ class SchedulePrintController extends Controller
             'monthQuery' => $month->format('Y-m'),
             'revision' => $schedule->revision,
             'days' => $days,
-            'employees' => array_slice($employees, ($page - 1) * $perPage, $perPage),
+            'printPages' => $printPages,
             'total' => $total,
             'page' => $page,
             'pages' => $pages,

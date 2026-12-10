@@ -51,7 +51,7 @@ class SchedulePrintTest extends TestCase
         $this->actingAs($other)->get('/escalas/imprimir?month=2026-04')->assertNotFound();
     }
 
-    public function test_print_paginates_large_saved_month_without_loading_every_row_into_view(): void
+    public function test_print_paginates_large_saved_month_into_small_rendered_batches(): void
     {
         $user = User::factory()->create();
         $employees = [];

@@ -28,5 +28,9 @@ jobs:
         run: npm run build
       - name: Verify PHP formatting
         run: vendor/bin/pint --test
+      - name: Prepare application environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
       - name: Run tests
         run: php artisan test

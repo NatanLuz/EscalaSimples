@@ -10,6 +10,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeImportController;
 use App\Http\Controllers\HolidayController;
 use App\Http\Controllers\ScheduleEditorController;
+use App\Http\Controllers\SchedulePrintController;
 use App\Http\Controllers\SchedulingController;
 use App\Http\Controllers\WorkPatternController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/minhas-escalas', [ScheduleEditorController::class, 'index'])->name('schedule.editor');
     Route::post('/minhas-escalas', [ScheduleEditorController::class, 'store'])->name('schedule.save');
     Route::get('/escalas', CalendarController::class)->name('calendar.index');
+    Route::get('/escalas/imprimir', SchedulePrintController::class)->name('schedule.print');
     Route::get('/feriados', [HolidayController::class, 'index'])->name('holidays.index');
     Route::post('/feriados', [HolidayController::class, 'store'])->name('holidays.store');
     Route::put('/feriados/localidade', [HolidayController::class, 'location'])->name('holidays.location');

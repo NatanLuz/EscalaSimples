@@ -1,6 +1,12 @@
-# EscalaSimples o seu organizador para escalas de trabalho 
+# EscalaSimples
 
-Aplicação Web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
+Aplicação web em desenvolvimento para equipes que precisam montar escalas de trabalho e organizar folgas sem refazer o calendário manualmente a cada mês.
+
+O gestor cadastra setores e colaboradores, define jornadas e padrões de folga e consulta a escala mensal. Pode registrar exceções para um dia específico sem mudar a regra geral, importar colaboradores por CSV com prévia antes de confirmar e consultar feriados no calendário. Os dados são separados por empresa.
+
+**Status:** MVP web em desenvolvimento. A escala é criada, editada e consultada no navegador; a exportação em PDF está fora desta versão.
+
+[Rodar no Windows](#instalação-no-windows) · [Ver escopo do MVP](#escopo-do-mvp-web) · [Conferir os testes](#testes)
 
 ## Tecnologias e Requisitos
 

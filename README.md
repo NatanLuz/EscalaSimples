@@ -74,6 +74,14 @@ A aplicação ainda lê o snapshot JSON integralmente, mas o navegador é respon
 
 O botão de impressão não fornece diretamente uma resposta `application/pdf`: ele abre um documento HTML paginado, que pode ser salvo como PDF pelo navegador. Nenhuma dependência nova foi exigida e não há cobranças de geração no servidor.
 
+## Verificações automáticas no GitHub
+
+O pipeline principal executa build do frontend com esbuild, Laravel Pint, suíte PHPUnit SQLite e uma prova de geração de PDF A4 com Chrome headless e 700 colaboradores fictícios. A rotina separada **MySQL integration** inicia um container exclusivo MySQL 8.4, usa senhas aleatórias geradas somente no runner, verifica o destino autorizado antes das migrations, executa as verificações de constraints/concorrência e a suíte MySQL dedicada. Ao terminar, o runner encerra o container **sem excluir volumes locais**.
+
+Para reproduzir a integração no Windows, continue usando `scripts/mysql-integration.ps1 -Migrate` conforme as instruções anteriores. No CI Linux, a rotina equivalente é `scripts/mysql-ci.sh`, projetada para trabalhar somente com o container de teste identificado. Não execute esse roteiro com banco de clientes ou de produção.
+
+O `DatabaseSeeder` padrão não cria usuários ou senhas conhecidas. Para preparar uma demonstração, registre uma empresa fictícia pelo formulário; nunca utilize credenciais publicadas no repositório.
+
 ## Testes
 
 Execute `php artisan test` e `vendor/bin/pint --test` (no Windows, `vendor\bin\pint.bat --test`). A suíte usa SQLite em memória, com `pdo_sqlite`, e define as variáveis de teste em `phpunit.xml`. A classe base valida o ambiente e a conexão antes dos recursos como `RefreshDatabase` e disponibiliza apenas a conexão SQLite aos testes Laravel. Variáveis externas conflitantes ou cache de configuração de outro ambiente podem causar uma interrupção de segurança: remova as variáveis conflitantes e, se necessário, o cache com `php artisan config:clear`.

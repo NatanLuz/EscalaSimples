@@ -33,7 +33,7 @@ class MonthlyScheduleReader
                 $calculated[$person->id][$date]['status'] = $status;
                 $dayIndex = (int) substr($date, 8, 2) - 1;
                 // Older snapshots lack shifts: preserve their previous read behavior.
-                if (array_key_exists('shifts', $row)) {
+                if (is_array($row) && array_key_exists('shifts', $row)) {
                     $shift = $status === 'work' ? ($row['shifts'][$dayIndex] ?? null) : null;
                     $calculated[$person->id][$date]['starts_at'] = $shift['starts_at'] ?? null;
                     $calculated[$person->id][$date]['ends_at'] = $shift['ends_at'] ?? null;

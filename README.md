@@ -64,13 +64,15 @@ Para executar a suíte MySQL exclusiva, use `powershell -ExecutionPolicy Bypass 
 
 Para parar ou iniciar novamente sem apagar dados, use `docker compose --env-file .env.docker stop` e `docker compose --env-file .env.docker start`. O volume contém os dados persistentes: não use `down -v`, `docker volume rm` ou limpeza de volumes sem backup e autorização. O container e as migrations desta configuração precisam ser validados no ambiente antes de serem considerados prontos para uso.
 
-## Impressão e exportação inicial em PDF
+## Impressão de escala mensal em PDF
 
-No calendário de um mês salvo, use **Imprimir / salvar PDF** para abrir a visualização A4 horizontal. O navegador oferece a opção **Salvar como PDF** no diálogo de impressão. O recurso só mostra revisões mensais da empresa autenticada; meses ainda não salvos não podem ser exportados.
+No calendário de um mês **salvo**, clique em **Imprimir / salvar PDF**. A página apresenta a escala completa em folhas A4 horizontais, com 24 colaboradores por folha, e permite usar **Salvar como PDF** no diálogo de impressão do navegador. Isso permite criar **um único arquivo** com todos os colaboradores da revisão mensal (até o limite de 1.000 colaboradores do editor), sem instalar uma biblioteca pesada de geração de PDF no servidor.
 
-Para limitar a quantidade de linhas renderizadas, a página apresenta **100 colaboradores por lote**, com links de navegação entre lotes. Em escalas maiores é necessário salvar cada lote separadamente. Esta etapa não gera um arquivo PDF único no servidor: a exportação depende do navegador e da configuração de impressão. A aplicação lê o snapshot JSON completo antes de paginar; portanto, o consumo de memória para escalas grandes ainda requer benchmark e uma estratégia mais eficiente.
+A exportação utiliza exclusivamente o snapshot mensal da empresa autenticada, não disponibiliza meses sem escala salva, inclui mês, revisão, identificação da empresa, legenda e data de emissão. Os nomes são escapados pelo Blade e a resposta marca o conteúdo como privado e não armazenável em cache. Para diagnóstico ou impressão parcial, o parâmetro opcional `page=1` abre lotes de 100 colaboradores.
 
-A legibilidade em diferentes navegadores, os testes de PDF e benchmarks com 50, 100 e 700 colaboradores permanecem pendentes na issue #2. Não trate esta versão como a exportação final de produção.
+A aplicação ainda lê o snapshot JSON integralmente, mas o navegador é responsável pela geração do PDF. A suíte de testes mede tempo e pico incremental de memória do HTML para **700 colaboradores** e, quando a ferramenta está disponível no runner, o pipeline gera um PDF real com Chrome headless, examina seu formato e verifica a presença do primeiro e do último colaborador. O resultado concreto desses testes é o critério de aceitação; não presuma equivalência com todos os navegadores ou configurações de impressora. A impressão pela interface também deve ser revisada manualmente antes do lançamento público.
+
+O botão de impressão não fornece diretamente uma resposta `application/pdf`: ele abre um documento HTML paginado, que pode ser salvo como PDF pelo navegador. Nenhuma dependência nova foi exigida e não há cobranças de geração no servidor.
 
 ## Testes
 

@@ -22,6 +22,13 @@ class NavigationTest extends TestCase
         $this->get('/configuracoes')->assertInertia(fn (Assert $page) => $page->component('Settings')->where('auth.user.email', $user->email));
     }
 
+    public function test_web_only_mvp_has_no_print_export_endpoint(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/escalas/imprimir?month=2026-12')->assertNotFound();
+    }
+
     public function test_dashboard_totals_are_scoped_to_the_authenticated_company(): void
     {
         $user = User::factory()->create();

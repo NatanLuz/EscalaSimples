@@ -99,6 +99,47 @@ class SchedulePrintTest extends TestCase
             ->assertDontSee('Próximo lote');
     }
 
+
+    public function test_print_performance_for_50_and_100_employees(): void
+    {
+        foreach ([50, 100] as $count) {
+            $user = User::factory()->create();
+            $rows = [];
+            for ($i = 0; $i < $count; $i++) {
+                $employee = $user->company->employees()->create([
+                    'name' => sprintf('Benchmark %03d', $i),
+                    'is_active' => true,
+                ]);
+                $rows[] = [
+                    'id' => $employee->public_id,
+                    'name' => $employee->name,
+                    'days' => array_fill(0, 30, 'work'),
+                ];
+            }
+
+            $this->save($user, '2026-04', $rows);
+            $started = microtime(true);
+            $memoryBefore = memory_get_usage(true);
+            $response = $this->get('/escalas/imprimir?month=2026-04');
+            $elapsed = microtime(true) - $started;
+            $additionalMemory = max(0, memory_get_peak_usage(true) - $memoryBefore);
+
+            $response->assertOk()
+                ->assertSee('Benchmark 000')
+                ->assertSee(sprintf('Benchmark %03d', $count - 1));
+
+            fwrite(STDERR, sprintf(
+                "PDF PRINT %d: %.3f s; additional peak %.2f MiB; HTML %d bytes\n",
+                $count,
+                $elapsed,
+                $additionalMemory / 1048576,
+                strlen($response->getContent())
+            ));
+            $this->assertLessThan(15, $elapsed);
+            $this->assertLessThan(134217728, $additionalMemory);
+        }
+    }
+
     public function test_full_print_of_700_employees_has_bounded_server_cost(): void
     {
         $user = User::factory()->create();

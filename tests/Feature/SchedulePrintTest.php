@@ -82,6 +82,7 @@ class SchedulePrintTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false)
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
     }
+
     public function test_full_print_includes_all_105_employees_in_a_single_document(): void
     {
         $user = User::factory()->create();

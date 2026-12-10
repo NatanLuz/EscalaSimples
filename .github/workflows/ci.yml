@@ -33,4 +33,25 @@ jobs:
           cp .env.example .env
           php artisan key:generate --no-interaction
       - name: Run tests
+        env:
+          SCHEDULE_PRINT_FIXTURE: '1'
         run: php artisan test
+      - name: Smoke-test complete PDF in Chromium
+        run: |
+          command -v google-chrome
+          command -v pdfinfo
+          command -v pdftotext
+          test -s storage/framework/testing/schedule-print-700.html
+          google-chrome --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --no-pdf-header-footer \
+            --print-to-pdf="$RUNNER_TEMP/escalasimples-700.pdf" \
+            "file://$GITHUB_WORKSPACE/storage/framework/testing/schedule-print-700.html" 2>"$RUNNER_TEMP/chrome.log" || {
+              cat "$RUNNER_TEMP/chrome.log"
+              exit 1
+            }
+          test -s "$RUNNER_TEMP/escalasimples-700.pdf"
+          pdfinfo "$RUNNER_TEMP/escalasimples-700.pdf" | grep -F 'Page size:'
+          pdfinfo "$RUNNER_TEMP/escalasimples-700.pdf" | grep -F 'A4'
+          pdftotext -layout "$RUNNER_TEMP/escalasimples-700.pdf" "$RUNNER_TEMP/escalasimples-700.txt"
+          grep -F 'Pessoa Teste 000' "$RUNNER_TEMP/escalasimples-700.txt"
+          grep -F 'Pessoa Teste 699' "$RUNNER_TEMP/escalasimples-700.txt"
+          echo "PDF pages: $(pdfinfo "$RUNNER_TEMP/escalasimples-700.pdf" | awk '/^Pages:/{print $2}')"

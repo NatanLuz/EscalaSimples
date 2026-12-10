@@ -129,6 +129,7 @@ class CalendarTest extends TestCase
         $this->assign($user, $employee, $pattern, '2026-03-31');
         $this->actingAs($user)->get('/escalas?month=2026-04')->assertInertia(fn (Assert $page) => $page->where('rows.0.cells.0.status', 'off')->where('rows.0.cells.0.continuing', false)->where('indicators.2026-04-01.continuing', 0));
     }
+
     public function test_saved_month_retains_shift_times_after_underlying_pattern_changes(): void
     {
         $user = User::factory()->create();

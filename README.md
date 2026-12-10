@@ -64,21 +64,23 @@ Para executar a suíte MySQL exclusiva, use `powershell -ExecutionPolicy Bypass 
 
 Para parar ou iniciar novamente sem apagar dados, use `docker compose --env-file .env.docker stop` e `docker compose --env-file .env.docker start`. O volume contém os dados persistentes: não use `down -v`, `docker volume rm` ou limpeza de volumes sem backup e autorização. O container e as migrations desta configuração precisam ser validados no ambiente antes de serem considerados prontos para uso.
 
-## Impressão de escala mensal em PDF
+## Verificações automáticas no GitHub
 
-No calendário de um mês **salvo**, clique em **Imprimir / salvar PDF**. A página apresenta a escala completa em folhas A4 horizontais, com 24 colaboradores por folha, e permite usar **Salvar como PDF** no diálogo de impressão do navegador. Isso permite criar **um único arquivo** com todos os colaboradores da revisão mensal (até o limite de 1.000 colaboradores do editor), sem instalar uma biblioteca pesada de geração de PDF no servidor.
+O pipeline principal executa build do frontend com esbuild, Laravel Pint e a suíte PHPUnit SQLite. A rotina separada **MySQL integration** inicia um container exclusivo MySQL 8.4, usa senhas aleatórias geradas somente no runner, verifica o destino autorizado antes das migrations, executa as verificações de constraints/concorrência e a suíte MySQL dedicada. Ao terminar, o runner encerra o container **sem excluir volumes locais**.
 
-A exportação utiliza exclusivamente o snapshot mensal da empresa autenticada, não disponibiliza meses sem escala salva, inclui mês, revisão, identificação da empresa, legenda e data de emissão. Os nomes são escapados pelo Blade e a resposta marca o conteúdo como privado e não armazenável em cache. Para diagnóstico ou impressão parcial, o parâmetro opcional `page=1` abre lotes de 100 colaboradores.
+Para reproduzir a integração no Windows, continue usando `scripts/mysql-integration.ps1 -Migrate` conforme as instruções anteriores. No CI Linux, a rotina equivalente é `scripts/mysql-ci.sh`, projetada para trabalhar somente com o container de teste identificado. Não execute esse roteiro com banco de clientes ou de produção.
 
-A aplicação ainda lê o snapshot JSON integralmente, mas o navegador é responsável pela geração do PDF. A suíte de testes mede tempo e pico incremental de memória do HTML para **700 colaboradores** e, quando a ferramenta está disponível no runner, o pipeline gera um PDF real com Chrome headless, examina seu formato e verifica a presença do primeiro e do último colaborador. O resultado concreto desses testes é o critério de aceitação; não presuma equivalência com todos os navegadores ou configurações de impressora. A impressão pela interface também deve ser revisada manualmente antes do lançamento público.
-
-O botão de impressão não fornece diretamente uma resposta `application/pdf`: ele abre um documento HTML paginado, que pode ser salvo como PDF pelo navegador. Nenhuma dependência nova foi exigida e não há cobranças de geração no servidor.
+O `DatabaseSeeder` padrão não cria usuários ou senhas conhecidas. Para preparar uma demonstração, registre uma empresa fictícia pelo formulário; nunca utilize credenciais publicadas no repositório.
 
 ## Testes
 
 Execute `php artisan test` e `vendor/bin/pint --test` (no Windows, `vendor\bin\pint.bat --test`). A suíte usa SQLite em memória, com `pdo_sqlite`, e define as variáveis de teste em `phpunit.xml`. A classe base valida o ambiente e a conexão antes dos recursos como `RefreshDatabase` e disponibiliza apenas a conexão SQLite aos testes Laravel. Variáveis externas conflitantes ou cache de configuração de outro ambiente podem causar uma interrupção de segurança: remova as variáveis conflitantes e, se necessário, o cache com `php artisan config:clear`.
 
 Essa proteção cobre os testes Laravel que estendem `Tests\TestCase`; não protege comandos Artisan manuais, conexões criadas diretamente ou testes que modifiquem a configuração após a validação. Nunca execute `migrate:fresh`, `db:wipe` ou equivalentes em bancos existentes sem verificar o destino e obter autorização. SQLite não reproduz integralmente tipos, índices, constraints e comportamento do MySQL. A suíte MySQL separada usa um banco exclusivo e valida explicitamente o destino, mas é complementar à suíte SQLite. A renderização visual deve ser verificada também no navegador.
+
+## Escopo do MVP web
+
+Nesta versão, todas as escalas são criadas, editadas e consultadas pelo navegador. Não há funcionalidade de impressão ou exportação PDF; ela foi adiada para uma futura versão, sem afetar os dados mensais já salvos. A prioridade do MVP é a confiabilidade dos cálculos, permissões por empresa, importação de colaboradores e edição de escalas.
 
 ## Decisões e próximos passos
 

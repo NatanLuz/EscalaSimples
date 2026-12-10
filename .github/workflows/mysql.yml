@@ -1,0 +1,53 @@
+name: MySQL integration
+
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+
+jobs:
+  mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, pdo_mysql, mysqlnd
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend assets
+        run: npm run build
+      - name: Prepare isolated application
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+          {
+            printf 'MYSQL_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 32)"
+            printf 'ESCALA_DEV_PASSWORD=%s\n' "$(openssl rand -hex 32)"
+            printf 'ESCALA_TEST_PASSWORD=%s\n' "$(openssl rand -hex 32)"
+          } > .env.docker
+          chmod 600 .env.docker
+      - name: Start isolated MySQL 8.4
+        run: |
+          docker compose --env-file .env.docker up -d --wait --wait-timeout 180 || {
+            docker compose --env-file .env.docker ps -a
+            docker compose --env-file .env.docker logs --no-color --tail=120 mysql
+            exit 1
+          }
+      - name: Execute MySQL integration tests
+        run: bash scripts/mysql-ci.sh
+      - name: Stop isolated database
+        if: always()
+        run: |
+          if test -f .env.docker; then
+            docker compose --env-file .env.docker down
+          fi

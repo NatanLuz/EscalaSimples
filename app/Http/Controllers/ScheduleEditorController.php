@@ -88,12 +88,18 @@ class ScheduleEditorController extends Controller
             'model' => ['required', Rule::in(['6x1', 'custom'])], 'days_off' => ['present', 'array', 'max:7'],
             'days_off.*' => ['required', 'integer', 'between:0,6', 'distinct'],
             'employees' => ['present', 'array', 'max:1000'], 'employees.*.id' => ['nullable', 'ulid', 'distinct'],
-            'employees.*.name' => ['required', 'string', 'max:255'], 'employees.*.days' => ['required', 'array'],
+            'employees.*.name' => ['required', 'string', 'max:255'], 'employees.*.days' => ['required', 'array', 'max:31'],
             'employees.*.days.*' => ['required', Rule::in(['work', 'off'])],
-            'employees.*.edited' => ['sometimes', 'array'], 'employees.*.edited.*' => ['boolean'],
+            'employees.*.edited' => ['sometimes', 'array', 'max:31'], 'employees.*.edited.*' => ['boolean'],
             'employees.*.recurring_days_off' => ['nullable', 'array', 'max:7'],
             'employees.*.recurring_days_off.*' => ['integer', 'between:0,6', 'distinct'],
         ]);
+        if ($data['model'] === '6x1' && count($data['days_off']) !== 1) {
+            throw ValidationException::withMessages([
+                'days_off' => 'O modelo 6x1 precisa de exatamente um dia de folga semanal.',
+            ]);
+        }
+
         $dayCount = CarbonImmutable::createFromFormat('!Y-m', $data['month'])->daysInMonth;
         foreach ($data['employees'] as $row) {
             if (count($row['days']) !== $dayCount || (isset($row['edited']) && count($row['edited']) !== $dayCount) || trim($row['name']) === '') {

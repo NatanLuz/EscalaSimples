@@ -64,6 +64,14 @@ Para executar a suíte MySQL exclusiva, use `powershell -ExecutionPolicy Bypass 
 
 Para parar ou iniciar novamente sem apagar dados, use `docker compose --env-file .env.docker stop` e `docker compose --env-file .env.docker start`. O volume contém os dados persistentes: não use `down -v`, `docker volume rm` ou limpeza de volumes sem backup e autorização. O container e as migrations desta configuração precisam ser validados no ambiente antes de serem considerados prontos para uso.
 
+## Impressão e exportação inicial em PDF
+
+No calendário de um mês salvo, use **Imprimir / salvar PDF** para abrir a visualização A4 horizontal. O navegador oferece a opção **Salvar como PDF** no diálogo de impressão. O recurso só mostra revisões mensais da empresa autenticada; meses ainda não salvos não podem ser exportados.
+
+Para limitar a quantidade de linhas renderizadas, a página apresenta **100 colaboradores por lote**, com links de navegação entre lotes. Em escalas maiores é necessário salvar cada lote separadamente. Esta etapa não gera um arquivo PDF único no servidor: a exportação depende do navegador e da configuração de impressão. A aplicação lê o snapshot JSON completo antes de paginar; portanto, o consumo de memória para escalas grandes ainda requer benchmark e uma estratégia mais eficiente.
+
+A legibilidade em diferentes navegadores, os testes de PDF e benchmarks com 50, 100 e 700 colaboradores permanecem pendentes na issue #2. Não trate esta versão como a exportação final de produção.
+
 ## Testes
 
 Execute `php artisan test` e `vendor/bin/pint --test` (no Windows, `vendor\bin\pint.bat --test`). A suíte usa SQLite em memória, com `pdo_sqlite`, e define as variáveis de teste em `phpunit.xml`. A classe base valida o ambiente e a conexão antes dos recursos como `RefreshDatabase` e disponibiliza apenas a conexão SQLite aos testes Laravel. Variáveis externas conflitantes ou cache de configuração de outro ambiente podem causar uma interrupção de segurança: remova as variáveis conflitantes e, se necessário, o cache com `php artisan config:clear`.

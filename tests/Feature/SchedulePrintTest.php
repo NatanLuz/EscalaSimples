@@ -46,7 +46,7 @@ class SchedulePrintTest extends TestCase
         $response = $this->get('/escalas/imprimir?month=2026-04');
         $response->assertOk()->assertSee('Pessoa fictícia')->assertSee('04/2026')
             ->assertSee('Imprimir / salvar como PDF')->assertDontSee('Pessoa externa');
-        $this->assertContains('private', $response->headers->getCacheControlDirective('private') === true ? ['private'] : []);
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
 
         $this->actingAs($other)->get('/escalas/imprimir?month=2026-04')->assertNotFound();

@@ -2,7 +2,7 @@
 
 Aplicação Web em desenvolvimento para organizar escalas de trabalho e folgas, com cadastro de empresas, colaboradores, jornadas, calendário mensal e datas especiais.
 
-## Tecnologias e Requisitos
+## Tecnologias e Requisitos 
 
 - PHP 8.2 ou superior, com extensões exigidas pelo Laravel e PDO MySQL.
 - Composer 2, Node.js 24 e npm; Laravel 12, React 19, Inertia 2, esbuild e Tailwind CSS 4.
@@ -88,7 +88,7 @@ Cada empresa tem no máximo um usuário administrador no MVP; a restrição úni
 
 As migrations de empresas recusam a execução se houver usuários existentes; nesses casos é necessário planejar a associação dos registros antes de aplicar as mudanças. Execute migrations apenas após confirmar o banco de destino e seu conteúdo.
 
-O projeto é um monólito Laravel com React integrado por Inertia, sem API separada e sem Vite. O painel tem testes de isolamento entre duas empresas; os futuros recursos devem ter suas próprias consultas autorizadas e testes de acesso cruzado. A aplicação permanece em desenvolvimento com dados fictícios.
+O projeto é um monólito Laravel com React integrado por Inertia. O painel tem testes de isolamento entre duas empresas; os futuros recursos devem ter suas próprias consultas autorizadas e testes de acesso cruzado. A aplicação permanece em desenvolvimento com dados fictícios.
 
 A interface autenticada compartilha navegação, temas e componentes descritos em [docs/design-system.md](docs/design-system.md). O tema é salvo no navegador. Cadastro e edição de colaboradores, setores e padrões de jornada utilizam painéis contextuais; as rotas diretas continuam disponíveis.
 

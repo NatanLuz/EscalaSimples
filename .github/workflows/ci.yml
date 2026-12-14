@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Check MySQL init shell behavior
+        run: bash scripts/test-mysql-init.sh
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'

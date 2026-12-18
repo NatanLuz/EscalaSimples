@@ -34,3 +34,7 @@ jobs:
           php artisan key:generate --no-interaction
       - name: Run tests
         run: php artisan test
+      - name: Install browser for smoke test
+        run: npx playwright install --with-deps chromium
+      - name: Check the monthly schedule in Chromium
+        run: npm run test:browser

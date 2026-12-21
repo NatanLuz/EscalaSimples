@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-test('CSV preview and cancellation do not create employees before confirmation', async ({ page }) => {
+test('only confirmed CSV records can be added to a saved monthly schedule', async ({ page }) => {
   const password = randomUUID();
   const names = ['Lúcia Teste', 'João Teste'];
   const department = 'Caixa';
@@ -67,5 +67,41 @@ test('CSV preview and cancellation do not create employees before confirmation',
   for (const name of names) {
     const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) });
     await expect(row.getByRole('cell', { name: department, exact: true })).toBeVisible();
+  }
+
+  const month = '2028-02';
+  const day = `${month}-02`;
+  const employee = names[0];
+  await page.goto(`/minhas-escalas?month=${month}`);
+  await page.getByText('+ Adicionar colaborador', { exact: true }).click();
+  const existing = page.getByLabel('Ou selecione alguém já cadastrado');
+  const options = await existing.getByRole('option').allTextContents();
+  for (const name of names) {
+    expect(options.filter(label => label.startsWith(`${name} · `))).toHaveLength(1);
+  }
+
+  const importedLabel = options.find(label => label.startsWith(`${employee} · `));
+  await existing.selectOption({ label: importedLabel });
+  await page.getByRole('button', { name: '＋ Adicionar', exact: true }).click();
+  const workDay = page.getByRole('button', { name: `${employee}, ${day}: trabalho. Alterar`, exact: true });
+  await expect(workDay).toBeVisible();
+  await workDay.click();
+  await expect(page.getByRole('button', { name: `${employee}, ${day}: folga. Alterar`, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar escala' }).click();
+  await expect(page.getByText('Escala salva com sucesso.', { exact: true })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Consultar escalas' }).click();
+  await page.getByLabel('Selecionar mês').fill(month);
+  await page.getByRole('button', { name: 'Ir', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`[?&]month=${month}(&|$)`));
+  const dayOff = page.getByRole('button', { name: `${employee}, ${day}: Folga`, exact: true });
+  await expect(dayOff).toBeVisible();
+  await page.reload();
+  await expect(dayOff).toBeVisible();
+
+  await page.goto('/colaboradores');
+  await expect(page.locator('tbody tr')).toHaveCount(names.length);
+  for (const name of names) {
+    await expect(page.getByRole('cell', { name, exact: true })).toHaveCount(1);
   }
 });

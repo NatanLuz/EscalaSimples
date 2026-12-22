@@ -1,19 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-test('only confirmed CSV records can be added to a saved monthly schedule', async ({ page }) => {
+async function registerCompany(page, companyName) {
   const password = randomUUID();
-  const names = ['Lúcia Teste', 'João Teste'];
-  const department = 'Caixa';
-
   await page.goto('/cadastro');
-  await page.getByLabel('Nome da empresa').fill('Empresa Fictícia');
+  await page.getByLabel('Nome da empresa').fill(companyName);
   await page.getByLabel('Nome do administrador').fill('Admin Teste');
   await page.getByLabel('E-mail').fill(`csv-${randomUUID()}@example.test`);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByLabel('Confirme a senha').fill(password);
   await page.getByRole('button', { name: 'Criar acesso' }).click();
   await expect(page).toHaveURL('/minhas-escalas');
+}
+
+test('confirmed CSV records stay inside their company schedule', async ({ page, browser, baseURL }) => {
+  const names = ['Lúcia Teste', 'João Teste'];
+  const department = 'Caixa';
+
+  await registerCompany(page, 'Empresa Fictícia A');
 
   await page.goto('/setores/create');
   await page.getByLabel('Nome', { exact: true }).fill(department);
@@ -103,5 +107,34 @@ test('only confirmed CSV records can be added to a saved monthly schedule', asyn
   await expect(page.locator('tbody tr')).toHaveCount(names.length);
   for (const name of names) {
     await expect(page.getByRole('cell', { name, exact: true })).toHaveCount(1);
+  }
+
+  const otherContext = await browser.newContext({ baseURL });
+  try {
+    const other = await otherContext.newPage();
+    const otherEmployee = 'Inês Teste';
+    await registerCompany(other, 'Empresa Fictícia B');
+
+    await other.goto('/colaboradores/create');
+    await other.getByLabel('Nome', { exact: true }).fill(otherEmployee);
+    await other.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await expect(other).toHaveURL('/colaboradores');
+    await expect(other.getByRole('cell', { name: otherEmployee, exact: true })).toBeVisible();
+
+    await other.goto(`/minhas-escalas?month=${month}`);
+    await other.getByText('+ Adicionar colaborador', { exact: true }).click();
+    const otherPicker = other.getByLabel('Ou selecione alguém já cadastrado');
+    await expect(otherPicker.getByRole('option', { name: new RegExp(`^${otherEmployee} · `) })).toHaveCount(1);
+    for (const name of names) {
+      await expect(otherPicker.getByRole('option', { name: new RegExp(`^${name} · `) })).toHaveCount(0);
+    }
+
+    await other.goto(`/escalas?month=${month}`);
+    await expect(other.getByRole('rowheader').filter({ hasText: otherEmployee })).toBeVisible();
+    for (const name of names) {
+      await expect(other.getByRole('rowheader').filter({ hasText: name })).toHaveCount(0);
+    }
+  } finally {
+    await otherContext.close();
   }
 });

@@ -138,3 +138,54 @@ test('confirmed CSV records stay inside their company schedule', async ({ page, 
     await otherContext.close();
   }
 });
+
+test('changing a reviewed CSV requires a fresh preview before importing', async ({ page }) => {
+  const department = 'Caixa';
+  const firstName = 'Lúcia Teste';
+  const secondName = 'Marília Teste';
+  await registerCompany(page, 'Empresa Fictícia CSV');
+
+  await page.goto('/setores/create');
+  await page.getByLabel('Nome', { exact: true }).fill(department);
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page).toHaveURL('/setores');
+
+  await page.goto('/colaboradores');
+  await page.getByRole('link', { name: 'Importar CSV' }).click();
+  const preview = page.getByRole('region', { name: 'Prévia' });
+  const confirm = page.getByRole('button', { name: 'Confirmar importação' });
+  const validate = page.getByRole('button', { name: 'Validar arquivo' });
+  const stale = page.getByRole('status').filter({ hasText: 'Valide o arquivo selecionado para revisar uma nova prévia.' });
+  async function selectFile(employeeName) {
+    await page.getByLabel('Arquivo CSV').setInputFiles({
+      name: 'colaboradores.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`nome,setor\r\n${employeeName},${department}\r\n`, 'utf8'),
+    });
+  }
+  await selectFile(firstName);
+  await validate.click();
+  await expect(preview.getByRole('cell', { name: firstName, exact: true })).toBeVisible();
+  await expect(confirm).toBeEnabled();
+
+  // The filename remains the same, but the contents differ.
+  await selectFile(secondName);
+  await expect(stale).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  await expect(confirm).toHaveCount(0);
+
+  await validate.click();
+  await expect(stale).toHaveCount(0);
+  await expect(preview.getByRole('cell', { name: secondName, exact: true })).toBeVisible();
+  await expect(preview.getByRole('cell', { name: firstName, exact: true })).toHaveCount(0);
+  await expect(confirm).toBeEnabled();
+
+  page.once('dialog', dialog => dialog.accept());
+  await confirm.click();
+  await expect(page).toHaveURL('/colaboradores');
+  await expect(page.getByText('1 colaboradores importados com sucesso.', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(page.getByRole('cell', { name: secondName, exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: firstName, exact: true })).toHaveCount(0);
+});
